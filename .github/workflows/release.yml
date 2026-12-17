@@ -35,6 +35,7 @@ env:
 jobs:
   verify:
     name: Verify release
+    # renovate: datasource=github-runners depName=ubuntu
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
@@ -83,6 +84,7 @@ jobs:
   release:
     name: Create GitHub release
     needs: verify
+    # renovate: datasource=github-runners depName=ubuntu
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
@@ -140,6 +142,7 @@ jobs:
     name: Release complete
     if: always()
     needs: [verify, release]
+    # renovate: datasource=github-runners depName=ubuntu
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     env:
