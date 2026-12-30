@@ -46,3 +46,20 @@ fn error_chain_is_reachable() {
     let cause = parser_error.source().expect("underlying cause");
     assert_eq!(cause.to_string(), "invalid float literal");
 }
+
+#[test]
+fn face_index_out_of_range() {
+    let off = off_rs::parse(
+        "OFF\n3 1 0\n0 0 0\n1 0 0\n0 1 0\n3 0 1 99\n",
+        Options::default(),
+    );
+
+    assert!(matches!(
+        off.unwrap_err(),
+        Error::ParserError(off_rs::parser::error::Error {
+            kind: off_rs::parser::error::Kind::InvalidFaceIndex,
+            line_index: 5,
+            ..
+        })
+    ));
+}

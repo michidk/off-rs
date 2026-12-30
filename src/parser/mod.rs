@@ -311,6 +311,17 @@ impl<'a> Parser<'a> {
 
         let vertices = Parser::parse_face_indices(line_index, vertex_count, parts)?;
 
+        if let Some(&index) = vertices.iter().find(|&&i| i >= self.vertex_count) {
+            return Err(Error::with_message(
+                Kind::InvalidFaceIndex,
+                line_index,
+                format!(
+                    "Face vertex index out of range (index: {index}, vertex count: {})",
+                    self.vertex_count
+                ),
+            ));
+        }
+
         // "Consume" vertex indexes
         parts = &parts[vertex_count..];
 
@@ -692,6 +703,7 @@ mod tests {
             &"3 1 2 3 0.1 0.2 0.3 1.0\n3 3 2 1 0.2 0.3 0.4 1.0",
             Options::default(),
         );
+        parser.vertex_count = 4;
         parser.face_count = 2;
         let result = parser.parse_faces();
         assert!(result.is_ok());
@@ -721,7 +733,8 @@ mod tests {
 
     #[test]
     fn parse_face() {
-        let parser = Parser::new(&"", Options::default());
+        let mut parser = Parser::new(&"", Options::default());
+        parser.vertex_count = 1338;
         let result = parser.parse_face(0, &["3", "1", "2", "3"]);
         assert!(result.is_ok());
         assert_eq!(
@@ -735,7 +748,8 @@ mod tests {
 
     #[test]
     fn parse_face_more() {
-        let parser = Parser::new(&"", Options::default());
+        let mut parser = Parser::new(&"", Options::default());
+        parser.vertex_count = 1338;
         let result = parser.parse_face(0, &["4", "2", "3", "1", "1337"]);
         assert!(result.is_ok());
         assert_eq!(
@@ -749,7 +763,8 @@ mod tests {
 
     #[test]
     fn parse_face_too_little_parts() {
-        let parser = Parser::new(&"", Options::default());
+        let mut parser = Parser::new(&"", Options::default());
+        parser.vertex_count = 1338;
         let result = parser.parse_face(0, &["6", "1", "2", "3"]);
         assert!(result.is_err());
         assert!(matches!(
@@ -763,7 +778,8 @@ mod tests {
 
     #[test]
     fn parse_face_too_many_parts() {
-        let parser = Parser::new(&"", Options::default());
+        let mut parser = Parser::new(&"", Options::default());
+        parser.vertex_count = 1338;
         let result = parser.parse_face(0, &["3", "2", "3", "2", "3"]);
         assert!(result.is_err());
         assert!(matches!(
@@ -777,7 +793,8 @@ mod tests {
 
     #[test]
     fn parse_face_no_number() {
-        let parser = Parser::new(&"", Options::default());
+        let mut parser = Parser::new(&"", Options::default());
+        parser.vertex_count = 1338;
         let result = parser.parse_face(0, &["3", "1", "asdf", "3"]);
         assert!(result.is_err());
         println!("{result:?}");
@@ -792,7 +809,8 @@ mod tests {
 
     #[test]
     fn parse_face_color() {
-        let parser = Parser::new(&"", Options::default());
+        let mut parser = Parser::new(&"", Options::default());
+        parser.vertex_count = 1338;
         let result = parser.parse_face(0, &["3", "1", "2", "3", "0.1", "0.2", "0.3", "0.4"]);
         assert!(result.is_ok());
         assert_eq!(
@@ -811,7 +829,8 @@ mod tests {
 
     #[test]
     fn parse_face_color_fail() {
-        let parser = Parser::new(&"", Options::default());
+        let mut parser = Parser::new(&"", Options::default());
+        parser.vertex_count = 1338;
         let result = parser.parse_face(0, &["3", "1", "2", "3", "0.1", "0.2"]);
         assert!(result.is_err());
         assert!(matches!(
@@ -825,13 +844,14 @@ mod tests {
 
     #[test]
     fn parse_face_color_fail_no_alpha() {
-        let parser = Parser::new(
+        let mut parser = Parser::new(
             &"",
             Options {
                 color_format: ColorFormat::RGBFloat,
                 ..Options::default()
             },
         );
+        parser.vertex_count = 4;
         let result = parser.parse_face(0, &["3", "1", "2", "3", "0.1", "0.2", "0.3"]);
         assert!(result.is_ok());
         assert_eq!(
@@ -850,13 +870,28 @@ mod tests {
 
     #[test]
     fn parse_face_color_fail_no_alpha_fail() {
-        let parser = Parser::new(&"", Options::default());
+        let mut parser = Parser::new(&"", Options::default());
+        parser.vertex_count = 1338;
         let result = parser.parse_face(0, &["3", "1", "2", "3", "0.1", "0.2", "0.3"]);
         assert!(result.is_err());
         assert!(matches!(
             result.unwrap_err(),
             Error {
                 kind: Kind::InvalidColor,
+                ..
+            }
+        ));
+    }
+
+    #[test]
+    fn parse_face_index_out_of_range() {
+        let mut parser = Parser::new(&"", Options::default());
+        parser.vertex_count = 3;
+        let result = parser.parse_face(0, &["3", "0", "1", "3"]);
+        assert!(matches!(
+            result.unwrap_err(),
+            Error {
+                kind: Kind::InvalidFaceIndex,
                 ..
             }
         ));
